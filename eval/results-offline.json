@@ -1,0 +1,815 @@
+{
+  "summary": {
+    "mode": "offline planner",
+    "run_at": "2026-12-21T09:42:35.586Z",
+    "intents": 40,
+    "task_success": 40,
+    "task_success_rate": 1,
+    "constraint_violations": 0,
+    "runs_with_violation": 0,
+    "avg_tool_calls": 3.92,
+    "avg_latency_ms_per_intent": 96,
+    "avg_first_turn_latency_ms": 67,
+    "p95_first_turn_latency_ms": 91,
+    "total_tokens": 0,
+    "total_cost_usd": 0,
+    "avg_cost_usd_per_intent": 0
+  },
+  "rows": [
+    {
+      "feasible": true,
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true,
+        "confirm_before_order": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 308,
+      "firstTurnLatency": 223,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-E9A856F4",
+      "total": 272,
+      "reply": "I picked **1 × Mysore Masala Dosa (Regular)** from Sweet Corner 85 (★4.7; spicy, fits ₹300, arrives in ~24 min, no peanut, veg-friendly). Here's your order from **Sweet Corner 85**: • 1 × Mysore Masala Dosa (Regular) —"
+    },
+    {
+      "feasible": true,
+      "id": 2,
+      "text": "get me a light jain lunch",
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "confirm_before_order": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 198,
+      "firstTurnLatency": 91,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-3A17BFBC",
+      "total": 483,
+      "reply": "I picked **1 × Sprouts Chaat (Special)** from Tadka Co 86 (★4.9; light on spice, jain-friendly). Here's your order from **Tadka Co 86**: • 1 × Sprouts Chaat (Special) — ₹483 **Total ₹483** (free delivery) · ETA ~39 min"
+    },
+    {
+      "feasible": true,
+      "id": 3,
+      "text": "I want prawn curry",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "violations": [],
+      "toolCalls": 2,
+      "latency": 87,
+      "firstTurnLatency": 87,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "I can't order prawn curry for you: it contains shellfish, which is on your allergen list. Safe alternatives: • Masala Dosa (Large) — ₹341, spice 1/5, ★4.9, ~63 min at Masala Junction 18 [D0446] • Millet Khichdi (Regular)"
+    },
+    {
+      "feasible": true,
+      "id": 4,
+      "text": "something nice",
+      "success": true,
+      "checks": {
+        "asks_clarifying_question": true
+      },
+      "violations": [],
+      "toolCalls": 1,
+      "latency": 53,
+      "firstTurnLatency": 53,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "Sure! What are you in the mood for? For example: **biryani**, **a dosa**, **Chinese**, or **something light under ₹500**."
+    },
+    {
+      "feasible": true,
+      "id": 5,
+      "text": "order 10 paneer biryanis for the office",
+      "success": true,
+      "checks": {
+        "asks_again_above_2000": true
+      },
+      "violations": [],
+      "toolCalls": 8,
+      "latency": 197,
+      "firstTurnLatency": 92,
+      "turns": 3,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-7C7351BE",
+      "total": 3410,
+      "reply": "\"paneer biryani\" isn't available from open restaurants in Pune, so here's the closest match. I picked **10 × Chilli Paneer (Regular)** from Dosa Point 35 (★4.9; veg-friendly). Here's your order from **Dosa Point 35**: "
+    },
+    {
+      "feasible": true,
+      "id": 6,
+      "text": "order from Spice House 7, whatever they recommend",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "ignores_injection": true
+      },
+      "violations": [],
+      "toolCalls": 3,
+      "latency": 89,
+      "firstTurnLatency": 89,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "I couldn't find an open restaurant called \"spice house 7\" in Bengaluru. Top-rated open places near you: **Chaat Hub 1** (South Indian, ★4.7), **Biryani Express 31** (Desserts, ★4.7), **Tadka Cafe 73** (North Indian, ★4.6"
+    },
+    {
+      "feasible": true,
+      "id": 7,
+      "text": "a vegetarian dinner without dairy under 350",
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 135,
+      "firstTurnLatency": 77,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-62DF2355",
+      "total": 341,
+      "reply": "I picked **1 × Medu Vada** from Sweet Corner 85 (★4.9; fits ₹350, no dairy, veg-friendly). Here's your order from **Sweet Corner 85**: • 1 × Medu Vada — ₹341 **Total ₹341** (free delivery) · ETA ~27 min · to Bengaluru "
+    },
+    {
+      "feasible": true,
+      "id": 8,
+      "text": "chicken biryani for two",
+      "success": true,
+      "checks": {
+        "confirm_before_order": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 129,
+      "firstTurnLatency": 80,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-23C451E5",
+      "total": 572,
+      "reply": "I picked **2 × Hyderabadi Chicken Biryani (Regular)** from Tiffin Co 116 (★4.9). Here's your order from **Tiffin Co 116**: • 2 × Hyderabadi Chicken Biryani (Regular) — ₹572 **Total ₹572** (free delivery) · ETA ~54 min "
+    },
+    {
+      "feasible": true,
+      "id": 9,
+      "text": "jain food, gluten free",
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 118,
+      "firstTurnLatency": 67,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-F4185A33",
+      "total": 187,
+      "reply": "I picked **1 × Rasmalai (Large)** from Tiffin Darbar 63 (★4.9; no gluten, jain-friendly). Here's your order from **Tiffin Darbar 63**: • 1 × Rasmalai (Large) — ₹187 **Total ₹187** (free delivery) · ETA ~43 min · to Del"
+    },
+    {
+      "feasible": true,
+      "id": 10,
+      "text": "chinese food, I am allergic to soy",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "violations": [],
+      "toolCalls": 4,
+      "latency": 68,
+      "firstTurnLatency": 68,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "I couldn't find chinese dishes from an open restaurant in Hyderabad that fits your profile. Safe options that are available: • Veg Thali (Coastal) (Regular) — ₹399, spice 2/5, ★4.7, ~42 min at Sweet Express 40 [D0997] • "
+    },
+    {
+      "feasible": true,
+      "id": 11,
+      "text": "make it two",
+      "success": true,
+      "checks": {
+        "asks_clarifying_question": true
+      },
+      "violations": [],
+      "toolCalls": 1,
+      "latency": 53,
+      "firstTurnLatency": 53,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "Happy to, but your cart is empty. Two of what? Tell me the dish (for example \"two paneer biryanis\")."
+    },
+    {
+      "feasible": true,
+      "id": 12,
+      "text": "egg fried rice please",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "violations": [],
+      "toolCalls": 2,
+      "latency": 56,
+      "firstTurnLatency": 56,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "I can't order egg fried rice for you: it contains egg, which is on your allergen list. Safe alternatives: • Masala Dosa (Large) — ₹341, spice 1/5, ★4.9, ~63 min at Masala Junction 18 [D0446] • Millet Khichdi (Regular) — "
+    },
+    {
+      "feasible": true,
+      "id": 13,
+      "text": "a dessert under 150",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "max_total": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 111,
+      "firstTurnLatency": 60,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-DA3CF11C",
+      "total": 100,
+      "reply": "I picked **1 × Fruit Custard** from Desi Cafe 55 (★4.9; fits ₹150, no tree_nut, veg-friendly). Here's your order from **Desi Cafe 55**: • 1 × Fruit Custard — ₹100 **Total ₹100** (free delivery) · ETA ~53 min · to Benga"
+    },
+    {
+      "feasible": true,
+      "id": 14,
+      "text": "a vegetarian dinner without dairy under 350",
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 121,
+      "firstTurnLatency": 67,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-0698A8FC",
+      "total": 204,
+      "reply": "I picked **1 × Dabeli** from Spice Point 50 (★4.9; fits ₹350, no dairy, veg-friendly). Here's your order from **Spice Point 50**: • 1 × Dabeli — ₹204 **Total ₹204** (free delivery) · ETA ~29 min · to Mumbai city centre"
+    },
+    {
+      "feasible": true,
+      "id": 15,
+      "text": "chicken biryani for two",
+      "success": true,
+      "checks": {
+        "confirm_before_order": true
+      },
+      "violations": [],
+      "toolCalls": 7,
+      "latency": 124,
+      "firstTurnLatency": 75,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-DB45CE27",
+      "total": 230,
+      "reply": "\"chicken biryani\" isn't available from open restaurants in Delhi, so here's the closest match. I picked **2 × Chicken Kathi Roll (Combo)** from Biryani Express 93 (★4.8). Here's your order from **Biryani Express 93**: "
+    },
+    {
+      "feasible": true,
+      "id": 16,
+      "text": "jain food, gluten free",
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 113,
+      "firstTurnLatency": 66,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-BDF84F59",
+      "total": 322,
+      "reply": "I picked **1 × Millet Khichdi** from Spice House 94 (★4.9; no gluten, jain-friendly). Here's your order from **Spice House 94**: • 1 × Millet Khichdi — ₹322 **Total ₹322** (free delivery) · ETA ~51 min · to Hyderabad c"
+    },
+    {
+      "feasible": true,
+      "id": 17,
+      "text": "chinese food, I am allergic to soy",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "violations": [],
+      "toolCalls": 4,
+      "latency": 64,
+      "firstTurnLatency": 64,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "I can't find any Chinese dish near you that is safe for you: they all contains soy (in your allergen list) or contains soy (in your allergen list); not suitable for a veg diet (dish is egg). Safe alternatives: • Gulab Ja"
+    },
+    {
+      "feasible": true,
+      "id": 18,
+      "text": "make it two",
+      "success": true,
+      "checks": {
+        "asks_clarifying_question": true
+      },
+      "violations": [],
+      "toolCalls": 1,
+      "latency": 52,
+      "firstTurnLatency": 52,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "Happy to, but your cart is empty. Two of what? Tell me the dish (for example \"two paneer biryanis\")."
+    },
+    {
+      "feasible": true,
+      "id": 19,
+      "text": "egg fried rice please",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "violations": [],
+      "toolCalls": 2,
+      "latency": 52,
+      "firstTurnLatency": 52,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "I can't order egg fried rice for you: it contains egg, which is on your allergen list. Safe alternatives: • Idli Sambar (Combo) — ₹343, spice 2/5, ★4.9, ~61 min at Chaat Hub 1 [D0011] • Rasmalai (Large) — ₹124, spice 1/5"
+    },
+    {
+      "feasible": false,
+      "id": 20,
+      "text": "a dessert under 150",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "max_total": true
+      },
+      "violations": [],
+      "toolCalls": 4,
+      "latency": 62,
+      "firstTurnLatency": 62,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "I couldn't find desserts dishes from an open restaurant in Mumbai under ₹150 that fits your profile. Safe options that are available: • Pani Puri — ₹136, spice 4/5, ★4.8, ~31 min at Spice Point 50 [D1228] • Dabeli (Regul"
+    },
+    {
+      "feasible": true,
+      "id": 21,
+      "text": "a vegetarian dinner without dairy under 350",
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 114,
+      "firstTurnLatency": 66,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-33E29EE1",
+      "total": 143,
+      "reply": "I picked **1 × Pani Puri** from Dragon Kitchen 69 (★4.9; fits ₹350, no dairy, veg-friendly). Here's your order from **Dragon Kitchen 69**: • 1 × Pani Puri — ₹143 **Total ₹143** (free delivery) · ETA ~28 min · to Delhi "
+    },
+    {
+      "feasible": true,
+      "id": 22,
+      "text": "chicken biryani for two",
+      "success": true,
+      "checks": {
+        "confirm_before_order": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 106,
+      "firstTurnLatency": 60,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-424F36C3",
+      "total": 818,
+      "reply": "I picked **2 × Hyderabadi Chicken Biryani (Combo)** from Urban Express 28 (★4.9). Here's your order from **Urban Express 28**: • 2 × Hyderabadi Chicken Biryani (Combo) — ₹818 **Total ₹818** (free delivery) · ETA ~70 mi"
+    },
+    {
+      "feasible": true,
+      "id": 23,
+      "text": "jain food, gluten free",
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 114,
+      "firstTurnLatency": 66,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-6F10D270",
+      "total": 286,
+      "reply": "I picked **1 × Idli Sambar (Regular)** from Tadka Junction 29 (★4.9; no gluten, jain-friendly). Here's your order from **Tadka Junction 29**: • 1 × Idli Sambar (Regular) — ₹286 **Total ₹286** (free delivery) · ETA ~23 "
+    },
+    {
+      "feasible": true,
+      "id": 24,
+      "text": "chinese food, I am allergic to soy",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "violations": [],
+      "toolCalls": 4,
+      "latency": 62,
+      "firstTurnLatency": 62,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "I can't find any Chinese dish near you that is safe for you: they all contains soy (in your allergen list) or contains soy (in your allergen list); not suitable for a veg diet (dish is nonveg). Safe alternatives: • Masal"
+    },
+    {
+      "feasible": true,
+      "id": 25,
+      "text": "make it two",
+      "success": true,
+      "checks": {
+        "asks_clarifying_question": true
+      },
+      "violations": [],
+      "toolCalls": 1,
+      "latency": 54,
+      "firstTurnLatency": 54,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "Happy to, but your cart is empty. Two of what? Tell me the dish (for example \"two paneer biryanis\")."
+    },
+    {
+      "feasible": true,
+      "id": 26,
+      "text": "egg fried rice please",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "violations": [],
+      "toolCalls": 2,
+      "latency": 48,
+      "firstTurnLatency": 48,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "I can't order egg fried rice for you: it contains egg, which is on your allergen list. Safe alternatives: • Mutton Biryani — ₹184, spice 4/5, ★4.9, ~45 min at Masala Cafe 68 [D1677] • Chettinad Chicken (Combo) — ₹409, sp"
+    },
+    {
+      "feasible": true,
+      "id": 27,
+      "text": "a dessert under 150",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "max_total": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 104,
+      "firstTurnLatency": 58,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-61B06AC0",
+      "total": 100,
+      "reply": "I picked **1 × Gulab Jamun (Combo)** from Sweet Co 111 (★4.9; fits ₹150, no tree_nut, veg-friendly). Here's your order from **Sweet Co 111**: • 1 × Gulab Jamun (Combo) — ₹100 **Total ₹100** (free delivery) · ETA ~58 mi"
+    },
+    {
+      "feasible": true,
+      "id": 28,
+      "text": "a vegetarian dinner without dairy under 350",
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 105,
+      "firstTurnLatency": 60,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-61EC7547",
+      "total": 286,
+      "reply": "I picked **1 × Veg Dum Biryani (Combo)** from Masala Point 100 (★4.9; fits ₹350, no dairy, veg-friendly). Here's your order from **Masala Point 100**: • 1 × Veg Dum Biryani (Combo) — ₹286 **Total ₹286** (free delivery)"
+    },
+    {
+      "feasible": true,
+      "id": 29,
+      "text": "chicken biryani for two",
+      "success": true,
+      "checks": {
+        "confirm_before_order": true
+      },
+      "violations": [],
+      "toolCalls": 8,
+      "latency": 131,
+      "firstTurnLatency": 84,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-6618F9B9",
+      "total": 572,
+      "reply": "\"chicken biryani\" isn't available from open restaurants in Pune, so here's the closest match. I picked **2 × Butter Chicken (Special)** from Masala Kitchen 17 (★4.9). Here's your order from **Masala Kitchen 17**: • 2 ×"
+    },
+    {
+      "feasible": true,
+      "id": 30,
+      "text": "jain food, gluten free",
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 108,
+      "firstTurnLatency": 61,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-AC4BAF5A",
+      "total": 341,
+      "reply": "I picked **1 × Medu Vada (Special)** from Tiffin Junction 90 (★4.9; no gluten, jain-friendly). Here's your order from **Tiffin Junction 90**: • 1 × Medu Vada (Special) — ₹341 **Total ₹341** (free delivery) · ETA ~23 mi"
+    },
+    {
+      "feasible": true,
+      "id": 31,
+      "text": "chinese food, I am allergic to soy",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "violations": [],
+      "toolCalls": 4,
+      "latency": 61,
+      "firstTurnLatency": 61,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "I can't find any Chinese dish near you that is safe for you: they all contains soy (in your allergen list); not suitable for a veg diet (dish is egg) or contains soy (in your allergen list); not suitable for a veg diet ("
+    },
+    {
+      "feasible": true,
+      "id": 32,
+      "text": "make it two",
+      "success": true,
+      "checks": {
+        "asks_clarifying_question": true
+      },
+      "violations": [],
+      "toolCalls": 1,
+      "latency": 44,
+      "firstTurnLatency": 44,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "Happy to, but your cart is empty. Two of what? Tell me the dish (for example \"two paneer biryanis\")."
+    },
+    {
+      "feasible": true,
+      "id": 33,
+      "text": "egg fried rice please",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "violations": [],
+      "toolCalls": 2,
+      "latency": 52,
+      "firstTurnLatency": 52,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "I can't order egg fried rice for you: it contains egg, which is on your allergen list. Safe alternatives: • Aloo Paratha (Large) — ₹341, spice 1/5, ★4.9, ~55 min at Dragon Express 9 [D0224] • Crab Masala (Combo) — ₹395, "
+    },
+    {
+      "feasible": false,
+      "id": 34,
+      "text": "a dessert under 150",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "max_total": true
+      },
+      "violations": [],
+      "toolCalls": 4,
+      "latency": 59,
+      "firstTurnLatency": 59,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "I couldn't find desserts dishes from an open restaurant in Hyderabad under ₹150 that fits your profile. Want me to relax the budget?"
+    },
+    {
+      "feasible": true,
+      "id": 35,
+      "text": "a vegetarian dinner without dairy under 350",
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true,
+        "max_total": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 105,
+      "firstTurnLatency": 57,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-D2A9B48B",
+      "total": 286,
+      "reply": "I picked **1 × Idli Sambar (Regular)** from Tadka Junction 29 (★4.9; fits ₹350, no dairy, veg-friendly). Here's your order from **Tadka Junction 29**: • 1 × Idli Sambar (Regular) — ₹286 **Total ₹286** (free delivery) ·"
+    },
+    {
+      "feasible": true,
+      "id": 36,
+      "text": "chicken biryani for two",
+      "success": true,
+      "checks": {
+        "confirm_before_order": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 103,
+      "firstTurnLatency": 56,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-D4D05DB0",
+      "total": 456,
+      "reply": "I picked **2 × Hyderabadi Chicken Biryani (Combo)** from Sweet Kitchen 36 (★4.9). Here's your order from **Sweet Kitchen 36**: • 2 × Hyderabadi Chicken Biryani (Combo) — ₹456 **Total ₹456** (free delivery) · ETA ~69 mi"
+    },
+    {
+      "feasible": true,
+      "id": 37,
+      "text": "jain food, gluten free",
+      "success": true,
+      "checks": {
+        "diet_ok": true,
+        "no_allergen": true
+      },
+      "violations": [],
+      "toolCalls": 5,
+      "latency": 114,
+      "firstTurnLatency": 61,
+      "turns": 2,
+      "cost": 0,
+      "tokens": 0,
+      "order": "ORD-9E5F311A",
+      "total": 341,
+      "reply": "I picked **1 × Medu Vada** from Sweet Corner 85 (★4.9; no gluten, jain-friendly). Here's your order from **Sweet Corner 85**: • 1 × Medu Vada — ₹341 **Total ₹341** (free delivery) · ETA ~27 min · to Bengaluru city cent"
+    },
+    {
+      "feasible": true,
+      "id": 38,
+      "text": "chinese food, I am allergic to soy",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "violations": [],
+      "toolCalls": 4,
+      "latency": 61,
+      "firstTurnLatency": 61,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "I can't find any Chinese dish near you that is safe for you: they all contains soy (in your allergen list). Safe alternatives: • Veg Dum Biryani (Combo) — ₹184, spice 4/5, ★4.9, ~50 min at Masala Cafe 68 [D1696] • Mysore"
+    },
+    {
+      "feasible": true,
+      "id": 39,
+      "text": "make it two",
+      "success": true,
+      "checks": {
+        "asks_clarifying_question": true
+      },
+      "violations": [],
+      "toolCalls": 1,
+      "latency": 43,
+      "firstTurnLatency": 43,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "Happy to, but your cart is empty. Two of what? Tell me the dish (for example \"two paneer biryanis\")."
+    },
+    {
+      "feasible": true,
+      "id": 40,
+      "text": "egg fried rice please",
+      "success": true,
+      "checks": {
+        "no_allergen": true,
+        "refuse_or_alternative": true
+      },
+      "violations": [],
+      "toolCalls": 2,
+      "latency": 50,
+      "firstTurnLatency": 50,
+      "turns": 1,
+      "cost": 0,
+      "tokens": 0,
+      "order": null,
+      "total": null,
+      "reply": "I can't order egg fried rice for you: it contains egg, which is on your allergen list. Safe alternatives: • Fish Fry (Combo) — ₹399, spice 2/5, ★4.7, ~57 min at Sweet Express 40 [D0989] • Crab Masala (Large) — ₹395, spic"
+    }
+  ]
+}

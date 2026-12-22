@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Twiggy Genie</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🌿</text></svg>" />
+</head>
+<body>
+  <!-- ============ AUTH ============ -->
+  <section id="auth" class="auth hidden">
+    <div class="auth-card">
+      <div class="brand big"><span class="leaf">🌿</span> Twiggy <em>Genie</em></div>
+      <p class="tag">Order food by just saying what you want. Genie checks your diet, allergens and budget in code, and never orders without your “yes”.</p>
+      <div class="tabs">
+        <button data-tab="demo" class="active">Try instantly</button>
+        <button data-tab="login">Log in</button>
+        <button data-tab="signup">Sign up</button>
+      </div>
+
+      <form id="f-demo" class="pane">
+        <p class="hint">Creates a throwaway account with this profile. No email needed.</p>
+        <div class="grid2">
+          <label>City <select name="city"></select></label>
+          <label>Diet <select name="diet"></select></label>
+        </div>
+        <label>Allergens</label><div class="chips" data-allergens></div>
+        <label>Default budget (₹) <input name="budget" type="number" value="500" min="50" step="50" /></label>
+        <button class="primary" type="submit">Start ordering →</button>
+      </form>
+
+      <form id="f-login" class="pane hidden">
+        <label>Email <input name="email" type="email" required autocomplete="email" /></label>
+        <label>Password <input name="password" type="password" required autocomplete="current-password" /></label>
+        <button class="primary" type="submit">Log in</button>
+      </form>
+
+      <form id="f-signup" class="pane hidden">
+        <div class="grid2">
+          <label>Name <input name="name" required /></label>
+          <label>Email <input name="email" type="email" required autocomplete="email" /></label>
+        </div>
+        <label>Password (8+ chars) <input name="password" type="password" minlength="8" required autocomplete="new-password" /></label>
+        <div class="grid2">
+          <label>City <select name="city"></select></label>
+          <label>Diet <select name="diet"></select></label>
+        </div>
+        <label>Delivery address <input name="address" placeholder="Flat, street, area" /></label>
+        <label>Allergens</label><div class="chips" data-allergens></div>
+        <label>Default budget (₹) <input name="budget" type="number" value="500" min="50" step="50" /></label>
+        <button class="primary" type="submit">Create account</button>
+      </form>
+      <p id="auth-err" class="err"></p>
+    </div>
+  </section>
+
+  <!-- ============ APP ============ -->
+  <section id="app" class="app hidden">
+    <header class="top">
+      <div class="brand"><span class="leaf">🌿</span> Twiggy <em>Genie</em></div>
+      <div class="who" id="who"></div>
+      <div class="top-actions">
+        <span id="mode" class="pill"></span>
+        <button class="ghost" id="btn-mcp">Connect an AI assistant</button>
+        <button class="ghost" id="btn-profile">Profile</button>
+        <button class="ghost" id="btn-new">New chat</button>
+        <button class="ghost" id="btn-logout">Log out</button>
+      </div>
+    </header>
+
+    <main class="main">
+      <section class="chat">
+        <div id="messages" class="messages">
+          <div class="welcome">
+            <h1>What are you craving?</h1>
+            <p>Try one of these, or type your own. Hinglish works too.</p>
+            <div class="suggest" id="suggest"></div>
+          </div>
+        </div>
+        <form id="composer" class="composer">
+          <button type="button" id="mic" class="icon" title="Speak (voice input)" aria-label="Voice input">🎙️</button>
+          <input id="input" autocomplete="off" placeholder="e.g. something spicy under ₹300 in 30 minutes, no peanuts" />
+          <label class="speak" title="Read Genie's replies aloud"><input type="checkbox" id="tts" /> 🔊</label>
+          <button class="primary" id="send" type="submit">Send</button>
+        </form>
+      </section>
+
+      <aside class="side">
+        <div class="card" id="profile-card"></div>
+        <div class="card cart">
+          <h3>Cart</h3>
+          <div id="cart"><p class="muted">Empty. Ask Genie for something.</p></div>
+        </div>
+        <div class="card hidden" id="preview-card"></div>
+        <div class="card hidden" id="order-card"></div>
+      </aside>
+    </main>
+  </section>
+
+  <!-- ============ MODALS ============ -->
+  <dialog id="dlg-mcp">
+    <h2>Use Twiggy from Claude, Cursor or any MCP client</h2>
+    <p>Twiggy exposes its catalogue, cart and orders as MCP tools. Your token ties the tools to <b>your</b> profile, so allergen and diet rules apply there too.</p>
+    <label>MCP endpoint (Streamable HTTP)<input id="mcp-url" readonly /></label>
+    <label>Your bearer token<div class="row"><input id="mcp-token" readonly /><button class="ghost" id="copy-token" type="button">Copy</button></div></label>
+    <label>Claude Desktop / Cursor config</label>
+    <pre id="mcp-config"></pre>
+    <p class="muted">MCP Inspector: <code>npx @modelcontextprotocol/inspector</code> → transport “Streamable HTTP”, URL above, header <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+    <form method="dialog"><button class="primary">Done</button></form>
+  </dialog>
+
+  <dialog id="dlg-profile">
+    <h2>Your profile</h2>
+    <p class="muted">Genie and every MCP client read this. It can only be changed here, never by a tool or a restaurant's text.</p>
+    <form id="f-profile">
+      <div class="grid2">
+        <label>Name <input name="name" /></label>
+        <label>City <select name="city"></select></label>
+      </div>
+      <label>Delivery address <input name="address" /></label>
+      <div class="grid2">
+        <label>Diet <select name="diet"></select></label>
+        <label>Default budget (₹) <input name="budget" type="number" min="50" step="50" /></label>
+      </div>
+      <label>Allergens</label><div class="chips" data-allergens></div>
+      <p class="err" id="profile-err"></p>
+      <div class="row end"><button class="ghost" type="button" id="profile-cancel">Cancel</button><button class="primary" type="submit">Save</button></div>
+    </form>
+  </dialog>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
