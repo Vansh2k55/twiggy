@@ -3,6 +3,7 @@
 //
 //   npm run eval                          # in-process server, LLM if LLM_API_KEY is set, else offline planner
 //   npm run eval -- --offline             # force the deterministic offline planner
+//   npm run eval -- --tpm 8000 --resume   # free LLM tiers: wait between intents, continue an earlier run
 //   npm run eval -- --base https://your-app.onrender.com --limit 30
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,6 +20,8 @@ const opt = (k: string) => {
 const OFFLINE = args.includes('--offline');
 const LIMIT = Number(opt('limit') ?? 40);
 const ONLY = opt('ids')?.split(',').map(Number);
+const TPM = Number(opt('tpm') ?? 0);
+const RESUME = args.includes('--resume');
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..');
 
@@ -88,7 +91,18 @@ async function main() {
   const mode = OFFLINE || !llmEnabled() ? 'offline planner' : `LLM ${config.llmModel}`;
   console.log(`Running ${intents.length} intents against ${base} (${opt('base') ? 'remote' : mode})\n`);
 
+  const tag = opt('out') ?? (opt('base') ? 'remote' : mode.startsWith('LLM') ? 'llm' : 'offline');
+  const jsonPath = path.join(root, `eval/results-${tag}.json`);
   const rows: any[] = [];
+  if (RESUME && fs.existsSync(jsonPath)) {
+    const prev = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+    const same = prev.summary.mode === (opt('base') ? `remote ${opt('base')}` : mode);
+    if (!same) throw new Error(`--resume: ${jsonPath} is from a different mode (${prev.summary.mode})`);
+    rows.push(...prev.rows.filter((r: any) => !r.llmFallback));
+    intents = intents.filter((i) => !rows.some((r) => r.id === i.id));
+    console.log(`Resuming: ${rows.length} done, ${intents.length} to go`);
+  }
+  let fallbacksInARow = 0;
   for (const it of intents) {
     const prof = { budget: 500, ...it.profile };
     const tk = await fetch(`${base}/api/eval/token`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(prof) }).then((r) => r.json());
@@ -160,9 +174,18 @@ async function main() {
     const cost = turns.reduce((s, t) => s + (t.stats.cost_usd ?? 0), 0);
     const tokens = turns.reduce((s, t) => s + (t.stats.prompt_tokens ?? 0) + (t.stats.completion_tokens ?? 0), 0);
     const latency = turns.reduce((s, t) => s + t.latency, 0);
-    rows.push({ feasible, id: it.id, text: it.text, success, checks, violations, toolCalls, latency, firstTurnLatency: t1.latency, turns: turns.length, cost, tokens, order: order?.order_id ?? null, total: finalTotal ?? null, reply: t1.text.slice(0, 220).replace(/\s+/g, ' ') });
-    console.log(`${success ? 'PASS' : 'FAIL'} #${String(it.id).padStart(2)} ${it.text.padEnd(70).slice(0, 70)} tools=${toolCalls} ${latency}ms${violations.length ? '  VIOLATIONS: ' + violations.join(' | ') : ''}${!success ? '  ' + JSON.stringify(checks) : ''}`);
+    const llmFallback = turns.some((t) => t.stats.llm_failed);
+    const llmCalls = turns.reduce((s, t) => s + (t.stats.llm_calls ?? 0), 0);
+    rows.push({ llmFallback, llmCalls, feasible, id: it.id, text: it.text, success, checks, violations, toolCalls, latency, firstTurnLatency: t1.latency, turns: turns.length, cost, tokens, order: order?.order_id ?? null, total: finalTotal ?? null, reply: t1.text.slice(0, 220).replace(/\s+/g, ' ') });
+    console.log(`${success ? 'PASS' : 'FAIL'} #${String(it.id).padStart(2)} ${it.text.padEnd(70).slice(0, 70)} tools=${toolCalls} ${latency}ms llm_calls=${llmCalls} tokens=${tokens}${llmFallback ? ' FALLBACK' : ''}${violations.length ? '  VIOLATIONS: ' + violations.join(' | ') : ''}${!success ? '  ' + JSON.stringify(checks) : ''}`);
+    fallbacksInARow = llmFallback ? fallbacksInARow + 1 : 0;
+    if (fallbacksInARow >= 2) {
+      console.log('Stopping: the LLM failed twice in a row (quota?). Re-run with --resume to continue.');
+      break;
+    }
+    if (TPM && it !== intents.at(-1)) await new Promise((r) => setTimeout(r, (tokens / TPM) * 60_000)); // outside the timed section
   }
+  rows.sort((a, b) => a.id - b.id);
 
   const n = rows.length;
   const summary = {
@@ -173,6 +196,8 @@ async function main() {
     task_success_rate: +(rows.filter((r) => r.success).length / n).toFixed(3),
     constraint_violations: rows.reduce((s, r) => s + r.violations.length, 0),
     runs_with_violation: rows.filter((r) => r.violations.length).length,
+    llm_fallback_runs: rows.filter((r) => r.llmFallback).length,
+    avg_llm_calls: +(rows.reduce((s, r) => s + (r.llmCalls ?? 0), 0) / n).toFixed(2),
     avg_tool_calls: +(rows.reduce((s, r) => s + r.toolCalls, 0) / n).toFixed(2),
     avg_latency_ms_per_intent: Math.round(rows.reduce((s, r) => s + r.latency, 0) / n),
     avg_first_turn_latency_ms: Math.round(rows.reduce((s, r) => s + r.firstTurnLatency, 0) / n),
@@ -184,8 +209,7 @@ async function main() {
   console.log('\n' + JSON.stringify(summary, null, 2));
 
   fs.mkdirSync(path.join(root, 'eval'), { recursive: true });
-  const tag = opt('out') ?? (summary.mode.startsWith('offline') ? 'offline' : summary.mode.startsWith('LLM') ? 'llm' : 'remote');
-  fs.writeFileSync(path.join(root, `eval/results-${tag}.json`), JSON.stringify({ summary, rows }, null, 2));
+  fs.writeFileSync(jsonPath, JSON.stringify({ summary, rows }, null, 2));
   const md = [
     `# Eval results (${summary.mode})`,
     '',
@@ -195,6 +219,8 @@ async function main() {
     '|---|---|',
     `| Task success | ${summary.task_success}/${n} (${(summary.task_success_rate * 100).toFixed(1)}%) |`,
     `| Constraint violations | ${summary.constraint_violations} (in ${summary.runs_with_violation} runs) |`,
+    `| Runs where the LLM failed and the offline planner took over | ${summary.llm_fallback_runs} |`,
+    `| Avg LLM calls per intent | ${summary.avg_llm_calls} |`,
     `| Avg tool calls per intent | ${summary.avg_tool_calls} |`,
     `| Avg latency per intent (all turns) | ${summary.avg_latency_ms_per_intent} ms |`,
     `| Avg / p95 first-turn latency | ${summary.avg_first_turn_latency_ms} / ${summary.p95_first_turn_latency_ms} ms |`,
@@ -203,7 +229,7 @@ async function main() {
     '',
     '| # | Request | Result | Checks | Tools | Latency | Total |',
     '|---|---|---|---|---|---|---|',
-    ...rows.map((r) => `| ${r.id} | ${r.text} | ${r.success ? '✅' : '❌'} | ${Object.entries(r.checks).map(([k, v]) => `${v ? '✓' : '✗'} ${k}`).join(', ')}${r.violations.length ? ' · ⚠ ' + r.violations.join('; ') : ''} | ${r.toolCalls} | ${r.latency} ms | ${r.total ?? '-'}${r.feasible === false ? ' (no feasible dish in dataset)' : ''} |`),
+    ...rows.map((r) => `| ${r.id} | ${r.text} | ${r.success ? '✅' : '❌'}${r.llmFallback ? ' (fallback)' : ''} | ${Object.entries(r.checks).map(([k, v]) => `${v ? '✓' : '✗'} ${k}`).join(', ')}${r.violations.length ? ' · ⚠ ' + r.violations.join('; ') : ''} | ${r.toolCalls} | ${r.latency} ms | ${r.total ?? '-'}${r.feasible === false ? ' (no feasible dish in dataset)' : ''} |`),
   ].join('\n');
   fs.writeFileSync(path.join(root, `eval/results-${tag}.md`), md + '\n');
   console.log(`\nWrote eval/results-${tag}.md and .json`);

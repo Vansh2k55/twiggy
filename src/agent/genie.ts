@@ -6,8 +6,8 @@ import crypto from 'node:crypto';
 import { getDb } from '../db.ts';
 import { config, llmEnabled } from '../config.ts';
 import type { User } from '../domain/commerce.ts';
-import { usualOrder } from '../domain/commerce.ts';
-import { isAffirmative, isNegative } from '../domain/guards.ts';
+import { loadCatalogue, usualOrder } from '../domain/commerce.ts';
+import { checkDish, isAffirmative, isNegative, mentionedAllergens } from '../domain/guards.ts';
 import { connectMcp, type McpSession, type ToolOutcome } from './mcpClient.ts';
 import { runLlmPlanner } from './llm.ts';
 import { runOfflinePlanner } from './offline.ts';
@@ -58,6 +58,8 @@ export async function getConversation(userId: string, id: string) {
   return { id, messages: rows[0].messages, pending: rows[0].state?.pending ?? null };
 }
 
+/** Tools that accept avoid_allergens; allergens mentioned in the chat are always merged in, by code. */
+const AVOID_TOOLS = new Set(['search_restaurants', 'get_menu', 'add_to_cart']);
 const CART_TOOLS = new Set(['add_to_cart', 'update_cart_item', 'clear_cart', 'view_cart']);
 
 function summarize(name: string, r: ToolOutcome): string {
@@ -107,6 +109,8 @@ export async function runGenieTurn(opts: { user: User; token: string; conversati
 
   const mcp = await connectMcp(token);
   let replyText = '';
+  let cartChanged = false; // did a planner already edit the cart this turn?
+  let llmFailed = false;
   const usedTools: { name: string; ok: boolean }[] = [];
   const ctx: TurnContext = {
     user,
@@ -129,11 +133,12 @@ export async function runGenieTurn(opts: { user: User; token: string; conversati
         emit('tool_result', { name, ok: false, summary: r.error.message });
         return r;
       }
+      if (AVOID_TOOLS.has(name) && state.avoid_allergens?.length) args = { ...args, avoid_allergens: [...new Set([...((args.avoid_allergens as string[]) ?? []), ...state.avoid_allergens])] };
       ctx.toolCalls++;
       const id = crypto.randomBytes(4).toString('hex');
       emit('tool_call', { id, name, args });
       const t0 = Date.now();
-      const r = await mcp.call(name, args);
+      const r = (name === 'preview_order' && (await chatAllergenConflict(ctx))) || (await mcp.call(name, args));
       usedTools.push({ name, ok: r.ok });
       emit('tool_result', { id, name, ok: r.ok, ms: Date.now() - t0, summary: summarize(name, r), data: r.ok ? r.data : r.error });
       if (r.ok && CART_TOOLS.has(name)) emit('cart', r.data);
@@ -141,6 +146,7 @@ export async function runGenieTurn(opts: { user: User; token: string; conversati
         state.pending = { confirmation_id: r.data.confirmation_id, total: r.data.total, high_value: r.data.high_value, expires_at: r.data.expires_at };
         emit('preview', r.data);
       }
+      if (r.ok && (name === 'add_to_cart' || name === 'update_cart_item')) cartChanged = true;
       if (r.ok && name === 'add_to_cart') state.last_dish_id = String(args.dish_id);
       return r;
     },
@@ -150,17 +156,27 @@ export async function runGenieTurn(opts: { user: User; token: string; conversati
     const handled = await confirmationGate(ctx);
     if (handled && state.llmTurns) state.llmTurns = [...state.llmTurns, [{ role: 'user', content: message }, { role: 'assistant', content: replyText }]].slice(-6);
     if (!handled) {
+      const mentioned = mentionedAllergens(message);
+      if (mentioned.length) state.avoid_allergens = [...new Set([...(state.avoid_allergens ?? []), ...mentioned])];
       let usedLlm = false;
       if (llmEnabled() && !opts.forceOffline) {
         try {
           await runLlmPlanner(ctx);
           usedLlm = true;
         } catch (e: any) {
+          llmFailed = true;
           console.warn('[genie] LLM planner failed, falling back to offline planner:', e?.status ?? '', e?.message ?? e);
           if (!replyText) emit('notice', { message: 'LLM unavailable, using Genie offline mode.' });
         }
       }
-      if (!usedLlm && !replyText) await runOfflinePlanner(ctx);
+      if (!usedLlm && !state.pending) {
+        if (replyText) ctx.say('\n\n');
+        // If the LLM died after editing the cart, preview that cart. Replanning would add a second dish.
+        if (llmFailed && cartChanged) {
+          const pr = await ctx.tool('preview_order', {});
+          ctx.say(pr.ok ? previewText(pr.data) : pr.error!.message);
+        } else await runOfflinePlanner(ctx);
+      }
       // If a preview was produced this turn, make sure the user is asked for an explicit yes.
       if (state.pending && !/\byes\b|haan/i.test(replyText)) ctx.say(`\n\nReply **yes** to place this order for ₹${state.pending.total}, or tell me what to change.`);
     }
@@ -176,9 +192,24 @@ export async function runGenieTurn(opts: { user: User; token: string; conversati
   await db.query('UPDATE conversations SET messages=$2, state=$3, updated_at=now() WHERE id=$1', [convId, JSON.stringify(history), JSON.stringify(state)]);
 
   const costUsd = (ctx.usage.prompt_tokens * config.llmPriceIn + ctx.usage.completion_tokens * config.llmPriceOut) / 1e6;
-  const stats = { conversation_id: convId, latency_ms: Date.now() - started, tool_calls: ctx.toolCalls, ...ctx.usage, cost_usd: Number(costUsd.toFixed(6)), pending_confirmation: Boolean(state.pending), tools: usedTools.map((t) => t.name) };
+  const stats = { conversation_id: convId, latency_ms: Date.now() - started, tool_calls: ctx.toolCalls, ...ctx.usage, cost_usd: Number(costUsd.toFixed(6)), llm_failed: llmFailed, pending_confirmation: Boolean(state.pending), tools: usedTools.map((t) => t.name) };
   emit('done', stats);
   return { reply: replyText, ...stats };
+}
+
+/** Blocks a preview if the cart holds a dish added BEFORE the user mentioned an allergy in this chat. */
+async function chatAllergenConflict(ctx: TurnContext): Promise<ToolOutcome | null> {
+  const avoid = ctx.state.avoid_allergens;
+  if (!avoid?.length) return null;
+  const cart = await ctx.mcp.call('view_cart', {});
+  if (!cart.ok || cart.data.empty) return null;
+  const { dishes } = await loadCatalogue();
+  for (const i of cart.data.items) {
+    const d = dishes.get(i.dish_id);
+    const v = d && checkDish(d, ctx.user.diet, ctx.user.allergens, avoid);
+    if (v && !v.safe) return { ok: false, data: null, error: { code: 'dish_not_allowed', message: `${d.name} in your cart ${v.reasons.join(' and ')}. Remove it first (for example "remove the ${d.name}").` } };
+  }
+  return null;
 }
 
 /** Handles "yes"/"no" to a pending preview, entirely in code. Returns true if the turn is fully handled. */

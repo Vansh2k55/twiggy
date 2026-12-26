@@ -115,7 +115,7 @@ First offline run: 30/40. Two root causes, both fixed:
 npm install
 cp .env.example .env    # optional: add LLM_API_KEY and DATABASE_URL
 npm start               # http://localhost:3000 (embedded Postgres via PGlite if DATABASE_URL is empty)
-npm test                # 16 end-to-end tests: real HTTP server + real MCP client
+npm test                # 20 tests, mostly end to end: real HTTP server + real MCP client
 npm run typecheck
 ```
 
@@ -136,7 +136,7 @@ A `Dockerfile` is included for Railway, Fly.io or Koyeb.
 |---|---|---|
 | `DATABASE_URL` | empty (PGlite in `./.pgdata`) | Postgres connection string |
 | `LLM_API_KEY` | empty (offline planner) | Key for the OpenAI-compatible LLM endpoint |
-| `LLM_BASE_URL` / `LLM_MODEL` | Groq / `llama-3.3-70b-versatile` | Any OpenAI-compatible provider |
+| `LLM_BASE_URL` / `LLM_MODEL` | Groq / `openai/gpt-oss-120b` | Any OpenAI-compatible provider |
 | `HIGH_VALUE_THRESHOLD` | 2000 | ₹ above which a second confirmation is required |
 | `CONFIRMATION_TTL_SECONDS` | 600 | Lifetime of a preview's confirmation id |
 | `SIM_SECONDS_PER_MINUTE` | 4 | Real seconds per simulated minute in the order simulator |

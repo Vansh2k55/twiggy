@@ -23,10 +23,10 @@ export const config = {
   // LLM (any OpenAI-compatible endpoint: Groq, Gemini, OpenRouter, OpenAI)
   llmBaseUrl: process.env.LLM_BASE_URL || 'https://api.groq.com/openai/v1',
   llmApiKey: process.env.LLM_API_KEY || '',
-  llmModel: process.env.LLM_MODEL || 'llama-3.3-70b-versatile',
+  llmModel: process.env.LLM_MODEL || 'openai/gpt-oss-120b',
   /** USD per 1M tokens, for the cost column of the eval report. */
-  llmPriceIn: num(process.env.LLM_PRICE_IN_PER_M, 0.59),
-  llmPriceOut: num(process.env.LLM_PRICE_OUT_PER_M, 0.79),
+  llmPriceIn: num(process.env.LLM_PRICE_IN_PER_M, 0.15),
+  llmPriceOut: num(process.env.LLM_PRICE_OUT_PER_M, 0.6),
   agentMaxSteps: num(process.env.AGENT_MAX_STEPS, 8),
 };
 

@@ -155,7 +155,6 @@ export async function runLlmPlanner(ctx: TurnContext) {
       }
       // Remember allergens the user mentions so code enforces them on later add_to_cart calls too.
       if (Array.isArray(args.avoid_allergens) && args.avoid_allergens.length) ctx.state.avoid_allergens = [...new Set([...(ctx.state.avoid_allergens ?? []), ...(args.avoid_allergens as string[])])];
-      if (c.name === 'add_to_cart' && ctx.state.avoid_allergens?.length) args.avoid_allergens = [...new Set([...((args.avoid_allergens as string[]) ?? []), ...ctx.state.avoid_allergens])];
       const r = MODEL_TOOLS.has(c.name) || c.name === 'place_order' ? await ctx.tool(c.name, args) : { ok: false, data: null, error: { code: 'unknown_tool', message: `No tool ${c.name}` } };
       if (c.name === 'preview_order' && r.ok) {
         previewed = true;

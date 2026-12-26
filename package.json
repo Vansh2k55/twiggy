@@ -4,10 +4,10 @@
   "description": "Twiggy Commerce API + MCP server + Genie agent",
   "main": "index.js",
   "scripts": {
-    "start": "node --import tsx src/server.ts",
-    "dev": "tsx watch src/server.ts",
+    "start": "node --env-file-if-exists=.env --import tsx src/server.ts",
+    "dev": "node --watch --env-file-if-exists=.env --import tsx src/server.ts",
     "test": "node --import tsx --test test/*.test.ts",
-    "eval": "node --import tsx scripts/eval.ts",
+    "eval": "node --env-file-if-exists=.env --import tsx scripts/eval.ts",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],
@@ -30,6 +30,6 @@
   },
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.9"
   }
 }

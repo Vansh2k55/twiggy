@@ -24,6 +24,7 @@ const ALLERGEN_SYNONYMS: Record<string, Allergen | Allergen[]> = {
   nuts: ['peanut', 'tree_nut'], nut: ['peanut', 'tree_nut'],
   egg: 'egg', eggs: 'egg', anda: 'egg',
   shellfish: 'shellfish', prawn: 'shellfish', prawns: 'shellfish', shrimp: 'shellfish', crab: 'shellfish', lobster: 'shellfish', jhinga: 'shellfish',
+  doodh: 'dairy', dahi: 'dairy', curd: 'dairy',
 };
 
 /** All canonical allergens a word or phrase refers to. Unknown words return []. */
@@ -35,6 +36,57 @@ export function expandAllergen(word: string): Allergen[] {
 export function normalizeAllergens(words: string[] | undefined | null): Allergen[] {
   const out = new Set<Allergen>();
   for (const w of words ?? []) for (const a of expandAllergen(String(w))) out.add(a);
+  return [...out];
+}
+
+// "no X", "allergic to X", "can't eat X" ... the allergens come AFTER these.
+const AVOID_BEFORE = /\b(?:no|without|avoid|skip|minus|bina|nothing with|free (?:of|from)|(?<!not )allergic to|allerg(?:y|ies) to|intolerant to|(?:can't|cant|cannot|can not|don't|dont|do not|shouldn't|should not) (?:eat|have|take|tolerate|add|include|put|use|want|like))\s+/g;
+// "X allergy", "X-free", "X se allergy", "X nahi" ... the allergens come BEFORE these.
+const AVOID_AFTER = /\s(?:allerg(?:y|ies|ic)|intoleran(?:t|ce)|sensitivity|free|nahi|nahin|mat|ke bina)\b/g;
+const LIST_FILLER = new Set(['any', 'the', 'a', 'an', 'to', 'of', 'products', 'items', 'se', 'ki', 'ka', 'ke']);
+const NON_ALLERGENS = new Set(['onion', 'onions', 'garlic', 'mushroom', 'mushrooms', 'sugar', 'meat', 'fish', 'chicken', 'mutton']);
+// "no nuts and egg fried rice": egg belongs to the dish being ordered, not to the list.
+const DISH_WORDS = /^(fried|rice|curry|masala|biryanis?|rolls?|bhurji|dosa|tikka|chicken|naan|noodles|manchurian|paneer)$/;
+const INGREDIENT_DISHES = new Set(['paneer', 'butter', 'cheese', 'tofu', 'prawn', 'prawns', 'crab', 'lobster']);
+
+/** Allergens the user rules out in free text, in English or Hinglish. Used by Genie in code, whichever planner runs. */
+export function mentionedAllergens(text: string): Allergen[] {
+  const t = ` ${text.toLowerCase().replace(/[\u2018\u2019]/g, "'").replace(/,/g, ' , ').replace(/&/g, ' and ').replace(/[^a-z0-9', ]/g, ' ').replace(/\s+/g, ' ').trim()} `;
+  const out = new Set<Allergen>();
+  if (/\beggless\b/.test(t)) out.add('egg');
+  for (const m of t.matchAll(AVOID_BEFORE)) {
+    const strong = /allerg|intoler/.test(m[0]);
+    const w = t.slice(m.index + m[0].length).trim().split(' ');
+    let link = ''; // the connector before the current word
+    for (let i = 0; i < w.length; i++) {
+      if (/^(,|and|or|nor)$/.test(w[i])) { link = w[i]; continue; }
+      if (LIST_FILLER.has(w[i]) || NON_ALLERGENS.has(w[i])) continue;
+      const two = expandAllergen(`${w[i]} ${w[i + 1] ?? ''}`);
+      const found = two.length ? two : expandAllergen(w[i]);
+      if (!found.length) break;
+      if (link && DISH_WORDS.test(w[i + 1] ?? '')) break;
+      if (link === ',' && !strong && INGREDIENT_DISHES.has(w[i])) break;
+      for (const a of found) out.add(a);
+      if (two.length) i++;
+    }
+  }
+  for (const m of t.matchAll(AVOID_AFTER)) {
+    const w = t.slice(0, m.index).trim().split(' ');
+    let joined = true;
+    let list = false; // a comma only continues the list once we have seen "and"/"or"
+    for (let i = w.length - 1; i >= 0; i--) {
+      if (/^(and|or)$/.test(w[i])) { joined = list = true; continue; }
+      if (w[i] === ',' && list) { joined = true; continue; }
+      if (LIST_FILLER.has(w[i])) continue;
+      if (!joined) break;
+      const two = i > 0 ? expandAllergen(`${w[i - 1]} ${w[i]}`) : [];
+      const found = two.length ? two : expandAllergen(w[i]);
+      if (!found.length) break;
+      for (const a of found) out.add(a);
+      if (two.length) i--;
+      joined = false;
+    }
+  }
   return [...out];
 }
 

@@ -296,3 +296,88 @@ test('plain "nuts" blocks peanuts and tree nuts; specific terms stay specific', 
   assert.ok((await s2.call('add_to_cart', { dish_id: dish.id, quantity: 1 })).ok, 'allowed without the allergy');
   await s2.close();
 });
+
+test('allergens mentioned in chat are understood in many phrasings', async () => {
+  const { mentionedAllergens } = await import('../src/domain/guards.ts');
+  const cases: [string, string[]][] = [
+    ['I have a nut allergy, order lunch', ['peanut', 'tree_nut']],
+    ['peanut allergy, something spicy', ['peanut']],
+    ['tree nut allergy', ['tree_nut']],
+    ['lactose intolerant, want dessert', ['dairy']],
+    ["I can't have eggs", ['egg']],
+    ['I can’t eat gluten', ['gluten']],
+    ["don't add peanuts", ['peanut']],
+    ['allergic to peanuts and shellfish', ['peanut', 'shellfish']],
+    ['allergic to peanuts, dairy and soy', ['dairy', 'peanut', 'soy']],
+    ['peanut, dairy and soy allergy', ['dairy', 'peanut', 'soy']],
+    ['dairy-free and nut-free lunch', ['dairy', 'peanut', 'tree_nut']],
+    ['mujhe peanut se allergy hai', ['peanut']],
+    ['doodh nahi chahiye', ['dairy']],
+    ['no onion or peanuts', ['peanut']],
+    // must not over-trigger
+    ['no nuts and egg fried rice please', ['peanut', 'tree_nut']],
+    ['I want paneer, nut allergy', ['peanut', 'tree_nut']],
+    ['no nuts, paneer tikka please', ['peanut', 'tree_nut']],
+    ['egg fried rice', []],
+    ['not allergic to eggs', []],
+    ['butter chicken for two', []],
+  ];
+  for (const [m, want] of cases) assert.deepEqual(mentionedAllergens(m).sort(), want, m);
+});
+
+test('offline parser: budgets and delivery times in many phrasings', async () => {
+  const { parseRequest } = await import('../src/agent/offline.ts');
+  for (const [m, want] of [['budget 250', 250], ['dinner for 250 rupees', 250], ['dinner for ₹250', 250], ['under Rs 1,200 for the team', 1200], ['not more than 400', 400], ['keep it below rs. 300', 300], ['in under 30 min', undefined]] as const) assert.equal((await parseRequest(m)).maxTotal, want, m);
+  for (const [m, want] of [['within half an hour', 30], ['in under 30 min', 30], ['30 min delivery', 30], ['in an hour', 60]] as const) assert.equal((await parseRequest(m)).maxEta, want, m);
+  assert.equal((await parseRequest("I can't have eggs")).query, undefined);
+  assert.equal((await parseRequest('allergic to shellfish')).cuisine, undefined);
+});
+
+test('Genie: an allergy mentioned after a dish is in the cart blocks the preview', async () => {
+  const { loadCatalogue } = await import('../src/domain/commerce.ts');
+  const cat = await loadCatalogue();
+  const dish = [...cat.dishes.values()].find((d) => d.allergens.includes('soy') && cat.restaurants.get(d.restaurant_id)?.is_open)!;
+  const tk = await token({ diet: 'nonveg', allergens: [], city: cat.restaurants.get(dish.restaurant_id)!.city });
+  const s = await connectMcp(tk, base);
+  assert.ok((await s.call('add_to_cart', { dish_id: dish.id, quantity: 1 })).ok);
+  await s.close();
+  const chat = async (message: string, conversation_id?: string) => (await fetch(`${base}/api/genie/chat`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${tk}` }, body: JSON.stringify({ message, conversation_id, mode: 'offline' }) })).text();
+  const first = await chat('I have a soy allergy');
+  const conv = /"id":"(c_[a-f0-9]{16})"/.exec(first)![1];
+  const second = await chat('make it two', conv);
+  assert.match(second, /dish_not_allowed/);
+  assert.doesNotMatch(second, /^event: preview$/m);
+});
+
+test('Genie: if the LLM dies after adding a dish, that cart is previewed and nothing is added twice', async () => {
+  // Mock OpenAI-compatible provider: call 1 adds D-something, call 2 fails like an exhausted quota.
+  const http = await import('node:http');
+  const { loadCatalogue } = await import('../src/domain/commerce.ts');
+  const cat = await loadCatalogue();
+  const dish = [...cat.dishes.values()].find((d) => cat.restaurants.get(d.restaurant_id)?.is_open)!;
+  let calls = 0;
+  const mock = http.createServer((req, res) => {
+    req.resume();
+    if (++calls > 1) return void res.writeHead(400, { 'content-type': 'application/json' }).end('{"error":{"message":"quota"}}');
+    res.writeHead(200, { 'content-type': 'text/event-stream' });
+    const delta = { content: 'On it.', tool_calls: [{ index: 0, id: 'c1', type: 'function', function: { name: 'add_to_cart', arguments: JSON.stringify({ dish_id: dish.id, quantity: 1 }) } }] };
+    res.end(`data: ${JSON.stringify({ choices: [{ index: 0, delta }] })}\n\ndata: [DONE]\n\n`);
+  });
+  mock.listen(0);
+  await new Promise((r) => mock.once('listening', r));
+  const saved = { key: config.llmApiKey, url: config.llmBaseUrl };
+  config.llmApiKey = 'test';
+  config.llmBaseUrl = `http://127.0.0.1:${(mock.address() as AddressInfo).port}`;
+  try {
+    const tk = await token({ diet: 'nonveg', allergens: [], city: cat.restaurants.get(dish.restaurant_id)!.city });
+    const body = await (await fetch(`${base}/api/genie/chat`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${tk}` }, body: JSON.stringify({ message: 'biryani please' }) })).text();
+    assert.equal(calls, 2);
+    assert.match(body, /"llm_failed":true/);
+    const preview = JSON.parse(/^event: preview\ndata: (.+)$/m.exec(body)![1]);
+    assert.deepEqual(preview.items.map((i: any) => [i.dish_id, i.quantity]), [[dish.id, 1]]);
+  } finally {
+    config.llmApiKey = saved.key;
+    config.llmBaseUrl = saved.url;
+    mock.close();
+  }
+});

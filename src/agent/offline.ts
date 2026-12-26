@@ -1,7 +1,7 @@
 // Offline planner: a deterministic, rule-based Genie used when no LLM key is configured, when the
 // LLM provider fails or rate-limits, and in CI. It drives the SAME MCP tools as the LLM planner.
 import { loadCatalogue } from '../domain/commerce.ts';
-import { effectiveAllergens, expandAllergen, normalizeAllergens, type Allergen } from '../domain/guards.ts';
+import { effectiveAllergens, expandAllergen, mentionedAllergens, normalizeAllergens, type Allergen } from '../domain/guards.ts';
 import type { TurnContext } from './genie.ts';
 
 const WORD_NUM: Record<string, number> = { one: 1, a: 1, an: 1, single: 1, two: 2, couple: 2, double: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, ek: 1, do: 2, teen: 3, char: 4, paanch: 5 };
@@ -11,7 +11,7 @@ const CUISINES: [RegExp, string][] = [
   [/\bnorth indian|punjabi|mughlai\b/, 'North Indian'],
   [/\bstreet food|chaat\b/, 'Street Food'],
   [/\bhealthy|salad|diet food\b/, 'Healthy'],
-  [/\bseafood|sea food|fish\b/, 'Seafood'],
+  [/\b(seafood|sea food|fish)\b/, 'Seafood'],
   [/\bbiryani\b/, 'Biryani'],
   [/\bdesserts?|sweets?|mithai|meetha\b/, 'Desserts'],
 ];
@@ -42,31 +42,29 @@ interface Parsed {
 }
 
 export async function parseRequest(text: string): Promise<Parsed> {
-  const t = text.toLowerCase().replace(/₹/g, ' rs ').replace(/[,!?]/g, ' ');
-  const p: Parsed = { avoid: [], vegMention: /\bveg(etarian|gie)?\b|\bpure veg\b/.test(t) && !/non[- ]?veg/.test(t), jainMention: /\bjain\b/.test(t) };
+  const t = text.toLowerCase().replace(/(\d),(?=\d{3}\b)/g, '$1').replace(/₹/g, ' rs ').replace(/[,!?]/g, ' ');
+  const p: Parsed = { avoid: mentionedAllergens(text), vegMention: /\bveg(etarian|gie)?\b|\bpure veg\b/.test(t) && !/non[- ]?veg/.test(t), jainMention: /\bjain\b/.test(t) };
 
-  const price = /(?:under|below|less than|within|upto|up to|max(?:imum)?|budget(?: of| is)?|<|se kam|tak)\s*(?:rs\.?|inr|rupees)?\s*(\d{2,5})/.exec(t) ?? /(\d{2,5})\s*(?:rs|rupees|inr)?\s*(?:se kam|tak|max|or less)/.exec(t);
+  const notTime = String.raw`(\d{2,5})\b(?!\s*-?\s*(?:min|hour|hr))`; // "under 30 min" is a time, not a price
+  const price =
+    new RegExp(String.raw`(?:under|below|(?:less|more) than|within|upto|up to|max(?:imum)?|budget(?: of| is)?|<|se kam|tak)\s*:?\s*(?:rs\.?|inr|rupees)?\s*` + notTime).exec(t) ??
+    /(\d{2,5})\s*(?:rs|rupees|inr)?\s*(?:se kam|tak|max|or less|budget)\b/.exec(t) ??
+    /\b(?:for|in)\s+(?:rs\.?|inr)\s*(\d{2,5})\b/.exec(t) ??
+    /\b(?:for|in)\s+(\d{2,5})\s*(?:rs|rupees|inr)\b/.exec(t);
   if (price) p.maxTotal = Number(price[1]);
-  const eta = /(?:in|within|under|less than)\s*(\d{1,3})\s*(?:min|mins|minutes)\b/.exec(t);
+  const eta = /\b(\d{1,3})\s*-?\s*(?:min|mins|minute|minutes)\b/.exec(t);
   if (eta) p.maxEta = Number(eta[1]);
+  else if (/\bhalf (?:an )?hour\b|\baadhe ghante\b/.test(t)) p.maxEta = 30;
+  else if (/\b(?:in|within|under) (?:an|1|one) (?:hour|hr)\b/.test(t)) p.maxEta = 60;
   else if (/\b(jaldi|quick|fast|asap|hurry)\b/.test(t)) p.maxEta = 35;
   if (/\b(less spicy|not spicy|non[- ]spicy|mild|light|kam (teekha|tikha|mirch))\b/.test(t)) p.maxSpice = 2;
   else if (/\b(spicy|hot|teekha|tikha|fiery)\b/.test(t)) p.minSpice = 4;
 
   const forN = /\bfor (\d{1,2}|two|three|four|five|six|ten)\b/.exec(t);
-  const leadN = /\b(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)\s+(?!min|mins|minutes|rs|rupees)([a-z]+)/.exec(t);
+  const leadN = /\b(\d{1,2}|two|three|four|five|six|seven|eight|nine|ten)\s+(?!min|hour|hr|rs|rupees)([a-z]+)/.exec(t);
   const n = (s: string) => (/^\d+$/.test(s) ? Number(s) : WORD_NUM[s]);
   if (leadN && !(price && leadN[1] === price[1]) && !(eta && leadN[1] === eta[1])) p.quantity = n(leadN[1]);
   else if (forN) p.quantity = n(forN[1]);
-
-  // Allergens mentioned in the request: "no peanuts", "without dairy", "allergic to soy", "gluten free"
-  const allergenRes = [/\b(?:no|without|avoid|skip|minus|bina)\s+([a-z_ -]+?)(?=\s+(?:and|or|under|below|in|for|please|i)\b|$|\s*$)/g, /\ballergic to\s+([a-z_ -]+?)(?=\s+(?:and|or|so|under|please)\b|$)/g, /\b([a-z_-]+)[ -]free\b/g];
-  for (const re of allergenRes)
-    for (const m of t.matchAll(re)) {
-      // Whole phrase first, so "tree nuts" isn't read as the broader "nuts".
-      const phrase = expandAllergen(m[1]);
-      for (const a of phrase.length ? phrase : normalizeAllergens(m[1].split(/\s+/))) if (!p.avoid.includes(a)) p.avoid.push(a);
-    }
 
   const from = /\bfrom\s+([a-z0-9' ]+?)(?=\s*(?:,|$|whatever|anything|please|and|for|under))/.exec(t);
   if (from && !/\b(the menu|there|them)\b/.test(from[1])) p.restaurantName = from[1].trim();
